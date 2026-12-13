@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "iconos.html" import icono %}
+{% block titulo %}Textos · Estudio Creativo{% endblock %}
+{% block contenido %}
+<header class="portada">
+  <div>
+    <h1>Textos del equipo</h1>
+    <p>Mejora tus contenidos con IA sin perder ninguna versión.</p>
+  </div>
+  <div class="cifras">
+    <div class="cifra"><b>{{ docs|length }}</b><span>Textos</span></div>
+    <div class="cifra"><b>{{ docs|selectattr('estado','equalto','aprobado')|list|length }}</b><span>Aprobados</span></div>
+  </div>
+</header>
+
+{% if g.usuario['rol'] == 'redactor' %}
+<form class="tarjeta" method="post" action="{{ url_for('documento_nuevo') }}" data-cargando="Revisando y guardando..." style="margin-bottom:22px">
+  <h2>{{ icono('lapiz') }} Nuevo texto</h2>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="titulo">Título</label>
+  <input type="text" id="titulo" name="titulo" maxlength="120" required placeholder="Ej: Campaña de fin de año">
+  <label for="texto">Contenido</label>
+  <textarea id="texto" name="texto" required minlength="20" maxlength="8000" data-contador="cuenta" placeholder="Pega o escribe el texto que quieres mejorar"></textarea>
+  <div class="pie-campo"><button class="btn">{{ icono('guardar') }} Crear texto</button><span class="meta" id="cuenta"></span></div>
+</form>
+{% endif %}
+
+{% if not docs %}
+  <div class="tarjeta vacio">
+    <img src="{{ url_for('static', filename='ilustracion.svg') }}" alt="">
+    <p>Aún no hay textos creados.</p>
+    {% if g.usuario['rol'] != 'redactor' %}
+    <p>Los textos los crea y edita el perfil <b>Redactor</b> (usuario <b>luis</b>).<br>
+      Con tu perfil podrás leerlos y comentarlos{{ ', además de aprobarlos' if g.usuario['rol'] == 'aprobador' }}.</p>
+    {% endif %}
+  </div>
+{% endif %}
+
+<div class="rejilla">
+  {% for d in docs %}
+  <a class="tarjeta doc-card" href="{{ url_for('documento', doc_id=d['id']) }}">
+    <span class="icono-doc">{{ icono('texto') }}</span>
+    <h3>{{ d['titulo'] }}</h3>
+    <span class="meta">{{ d['autor'] }} · {{ d['creado'] }}</span>
+    <footer>
+      <span class="etiqueta {{ d['estado'] }}">{{ d['estado'] }}</span>
+      <span class="meta">Versión {{ d['ultima'] }}</span>
+    </footer>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

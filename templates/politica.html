@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "iconos.html" import icono %}
+{% block titulo %}Uso ético · Estudio Creativo{% endblock %}
+{% block contenido %}
+<header class="portada">
+  <div>
+    <h1>Uso ético de la IA generativa</h1>
+    <p>Reglas que aplican a todo el equipo cuando usa esta herramienta.</p>
+  </div>
+</header>
+
+{% set pautas = [
+  ('usuarios', 'Supervisión humana', 'Todo contenido queda pendiente hasta que un aprobador lo revise. La IA propone y las personas deciden.'),
+  ('candado', 'Privacidad y seguridad', 'Las imágenes y los textos se guardan cifrados. No incluyas datos personales, contraseñas ni información confidencial de clientes.'),
+  ('texto', 'Derechos de autor', 'No pidas imitar obras, marcas ni artistas concretos, ni uses la imagen de personas reales sin permiso. Revisa el marco legal antes de usar el contenido en campañas.'),
+  ('balanza', 'Sesgos y representación', 'Revisa que los resultados no reproduzcan estereotipos. Si ves un sesgo, ajusta la descripción o rechaza el contenido y deja un comentario.'),
+  ('escudo', 'Moderación', 'Descripciones, textos, comentarios y respuestas del modelo pasan por un filtro. Se bloquea contenido sexual explícito, violento, de odio, ilegal o que intente alterar las instrucciones del sistema.'),
+  ('ojo', 'Transparencia', 'Indica que el contenido se generó o editó con IA cuando la regulación o el cliente lo pidan.'),
+  ('reloj', 'Uso responsable', 'Cada usuario tiene un tope diario de imágenes y ediciones. Genera con intención y evita pruebas innecesarias.')
+] %}
+
+<div class="pautas">
+  {% for ico, titulo, detalle in pautas %}
+  <article class="tarjeta">
+    <h2>{{ icono(ico) }} {{ titulo }}</h2>
+    <p>{{ detalle }}</p>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

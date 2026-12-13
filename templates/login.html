@@ -1,0 +1,57 @@
+{% from "iconos.html" import icono, logo, avatar %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ingresar · Estudio Creativo</title>
+  <link rel="icon" href="{{ url_for('static', filename='logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilos.css') }}">
+</head>
+<body>
+  <div class="ingreso">
+    <section class="ingreso-arte">
+      <img src="{{ url_for('static', filename='ilustracion.svg') }}" alt="">
+      <h2>Tus ideas, listas para publicar</h2>
+      <p>Imágenes y textos creados en equipo, con revisión antes de salir.</p>
+      <ul>
+        <li>{{ icono('chispa') }} Imágenes con IA</li>
+        <li>{{ icono('lapiz') }} Edición de textos</li>
+        <li>{{ icono('usuarios') }} Trabajo en equipo</li>
+      </ul>
+    </section>
+    <section class="ingreso-form">
+      <form method="post">
+        {{ logo() }}
+        <h1>¡Hola de nuevo!</h1>
+        <p class="meta">Ingresa a Estudio Creativo para continuar.</p>
+        {% for tipo, texto in get_flashed_messages(with_categories=true) %}
+          <div class="toast {{ tipo }}">{{ icono('x') }}<span>{{ texto }}</span></div>
+        {% endfor %}
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label for="usuario">Usuario</label>
+        <input type="text" id="usuario" name="usuario" autocomplete="username" required autofocus>
+        <label for="clave">Contraseña</label>
+        <div class="campo-clave">
+          <input type="password" id="clave" name="clave" autocomplete="current-password" required>
+          <button type="button" data-ver-clave aria-label="Mostrar contraseña">{{ icono('ojo') }}</button>
+        </div>
+        <p><button class="btn" style="width:100%">{{ icono('candado') }} Ingresar</button></p>
+        {% if accesos %}
+        <div class="demo">
+          Acceso de prueba. Elige un perfil para llenar los datos.
+          <div class="perfiles">
+            {% for a in accesos %}
+            <button type="button" data-usuario="{{ a['usuario'] }}" data-clave="{{ clave_demo }}">
+              {{ avatar(a['nombre'], a['rol'], 'chico') }}<span><b>{{ a['usuario'] }}</b>{{ nombres_rol[a['rol']] }}</span>
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </form>
+    </section>
+  </div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

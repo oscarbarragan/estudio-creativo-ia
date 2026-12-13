@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% from "iconos.html" import icono, avatar %}
+{% block titulo %}{{ doc['titulo'] }} · Estudio Creativo{% endblock %}
+{% block contenido %}
+<header class="portada">
+  <div>
+    <p><a href="{{ url_for('documentos') }}" style="color:#dbeafe">← Volver a textos</a></p>
+    <h1>{{ doc['titulo'] }} <span class="etiqueta {{ doc['estado'] }}">{{ doc['estado'] }}</span></h1>
+    <p>Creado por {{ doc['autor'] }}</p>
+  </div>
+  <div class="cifras">
+    <div class="cifra"><b>v{{ versiones[0]['numero'] }}</b><span>Versión actual</span></div>
+    <div class="cifra"><b>{{ coments|length }}</b><span>Comentarios</span></div>
+  </div>
+</header>
+
+<div class="dos-col">
+  <section>
+    {% if g.usuario['rol'] == 'redactor' %}
+    <form class="tarjeta" method="post" action="{{ url_for('documento_editar', doc_id=doc['id']) }}" data-cargando="Mejorando tu texto...">
+      <h2>{{ icono('lapiz') }} Editor</h2>
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <textarea class="editor" name="texto" required maxlength="8000" data-contador="cuenta" aria-label="Texto">{{ actual }}</textarea>
+      <div class="pie-campo"><span></span><span class="meta" id="cuenta"></span></div>
+      <label>¿Qué quieres hacer?</label>
+      <div class="opciones">
+        {% set iconos_op = {'corregir':'check','resumir':'comprimir','expandir':'expandir','variaciones':'ramas'} %}
+        <label class="opcion">
+          <input type="radio" name="operacion" value="manual" checked>
+          <span>{{ icono('guardar') }}Guardar sin IA</span>
+        </label>
+        {% for clave, op in operaciones.items() %}
+        <label class="opcion">
+          <input type="radio" name="operacion" value="{{ clave }}">
+          <span>{{ icono(iconos_op[clave]) }}{{ op['nombre'] }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <label for="indicacion">Indicación extra (opcional)</label>
+      <input type="text" id="indicacion" name="indicacion" maxlength="300" placeholder="Ej: tono más cercano">
+      <p class="pie-campo" style="margin:18px 0 0; align-items:center">
+        <button class="btn">{{ icono('chispa') }} Aplicar</button>
+        <span class="meta">Cada cambio queda como versión nueva. Te quedan {{ [restantes, 0]|max }} hoy</span>
+      </p>
+    </form>
+    {% else %}
+    <div class="tarjeta">
+      <h2>{{ icono('texto') }} Contenido actual</h2>
+      <div class="contenido">{{ actual }}</div>
+    </div>
+    {% endif %}
+
+    {% if comparacion %}
+    <div class="tarjeta">
+      <h2>{{ icono('capas') }} Comparación v{{ comparacion.a }} → v{{ comparacion.b }}</h2>
+      <p class="meta">En rojo lo que se quitó y en verde lo que se agregó.</p>
+      <div class="diff">{{ comparacion.html }}</div>
+    </div>
+    {% endif %}
+
+    <div class="tarjeta">
+      <h2>{{ icono('chat') }} Comentarios</h2>
+      <div class="coment">
+        {% for c in coments %}
+          <div class="uno">{{ avatar(c['nombre'], c['rol'], 'chico') }}<div class="globo"><b>{{ c['nombre'] }}</b> <span class="meta">· {{ nombres_rol[c['rol']] }} · {{ c['creado'] }}</span><br>{{ c['texto'] }}</div></div>
+        {% else %}
+          <p class="meta">Sin comentarios todavía.</p>
+        {% endfor %}
+        <form method="post" action="{{ url_for('comentar', tipo='documento', item_id=doc['id']) }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="text" name="texto" maxlength="500" placeholder="Escribe una nota o retroalimentación..." required>
+          <button class="btn chico">Enviar</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <aside>
+    {% if g.usuario['rol'] == 'aprobador' %}
+    <div class="tarjeta">
+      <h2>{{ icono('escudo') }} Aprobación</h2>
+      <div class="acciones">
+        {% for nuevo, texto, clase, ico in (('aprobado','Aprobar','verde','check'), ('rechazado','Rechazar','rojo','x')) %}
+        <form method="post" action="{{ url_for('cambiar_estado', tipo='documento', item_id=doc['id']) }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="estado" value="{{ nuevo }}">
+          <button class="btn {{ clase }}">{{ icono(ico) }} {{ texto }}</button>
+        </form>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="tarjeta">
+      <h2>{{ icono('reloj') }} Historial</h2>
+      <form method="get">
+        <div class="fila">
+          <div><label>Anterior</label>
+            <select name="a">{% for v in versiones %}<option value="{{ v['numero'] }}" {{ 'selected' if (comparacion and comparacion.a == v['numero']) or (not comparacion and loop.index == 2) }}>v{{ v['numero'] }}</option>{% endfor %}</select></div>
+          <div><label>Nueva</label>
+            <select name="b">{% for v in versiones %}<option value="{{ v['numero'] }}" {{ 'selected' if (comparacion and comparacion.b == v['numero']) or (not comparacion and loop.first) }}>v{{ v['numero'] }}</option>{% endfor %}</select></div>
+        </div>
+        <p style="margin:12px 0 0"><button class="btn claro chico">{{ icono('capas') }} Comparar</button></p>
+      </form>
+      <ul class="linea-tiempo">
+        {% for v in versiones %}
+        <li>
+          <b>v{{ v['numero'] }}</b> · {{ v['operacion'] }}<br>
+          <span class="meta">{{ v['autor'] }} · {{ v['creada'] }}</span>
+          {% if g.usuario['rol'] == 'redactor' and not loop.first %}
+          <form method="post" action="{{ url_for('documento_revertir', doc_id=doc['id'], numero=v['numero']) }}" style="margin-top:6px">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="btn claro chico">{{ icono('volver') }} Volver a esta versión</button>
+          </form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "iconos.html" import icono %}
+{% block titulo %}Configuración · Estudio Creativo{% endblock %}
+{% block contenido %}
+<header class="portada">
+  <div>
+    <h1>Configuración</h1>
+    <p>Conexiones, parámetros y prompts de sistema.</p>
+  </div>
+  <div class="cifras">
+    <div class="cifra"><b>{{ '✓' if hay_gemini else '—' }}</b><span>Clave de Gemini</span></div>
+  </div>
+</header>
+
+<div class="acciones" style="margin-bottom:18px">
+  <form method="post" action="{{ url_for('configuracion.probar', servicio='texto') }}" data-cargando="Probando el modelo de texto..."><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn claro">{{ icono('chat') }} Probar modelo de texto</button></form>
+  <form method="post" action="{{ url_for('configuracion.probar', servicio='aws') }}" data-cargando="Probando credenciales..."><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn claro">{{ icono('candado') }} Probar credenciales AWS</button></form>
+  <form method="post" action="{{ url_for('configuracion.restaurar') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn claro">{{ icono('volver') }} Restaurar valores iniciales</button></form>
+</div>
+
+<form method="post" action="{{ url_for('configuracion.guardar') }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="pautas ancha">
+    <article class="tarjeta">
+      <h2>{{ icono('imagen') }} Imágenes</h2>
+      <label>Proveedor</label>
+      <select name="proveedor_imagen">
+        {% for k, n in proveedores_imagen.items() %}<option value="{{ k }}" {{ 'selected' if valores.proveedor_imagen == k }}>{{ n }}</option>{% endfor %}
+      </select>
+      <label>Modelo de Bedrock</label>
+      <select name="modelo_imagen">
+        {% for k, d in modelos_imagen.items() %}<option value="{{ k }}" {{ 'selected' if valores.modelo_imagen == k }}>{{ d[0] }} ({{ d[1] }})</option>{% endfor %}
+        {% if valores.modelo_imagen not in modelos_imagen %}<option value="{{ valores.modelo_imagen }}" selected>{{ valores.modelo_imagen }}</option>{% endif %}
+      </select>
+      <label>Modelo de Cloudflare</label>
+      <select name="modelo_cloudflare">
+        {% for k, d in modelos_cloudflare.items() %}<option value="{{ k }}" {{ 'selected' if valores.modelo_cloudflare == k }}>{{ d[0] }}</option>{% endfor %}
+        {% if valores.modelo_cloudflare not in modelos_cloudflare %}<option value="{{ valores.modelo_cloudflare }}" selected>{{ valores.modelo_cloudflare }}</option>{% endif %}
+      </select>
+      <label>Región de AWS</label>
+      <input type="text" name="region" value="{{ valores.region }}">
+      <label>Fuerza del cambio al partir de otra imagen (0.1 a 1)</label>
+      <input type="text" name="fuerza_cambio" value="{{ valores.fuerza_cambio }}" inputmode="decimal">
+    </article>
+
+    <article class="tarjeta">
+      <h2>{{ icono('chat') }} Texto</h2>
+      <label>Proveedor</label>
+      <select name="proveedor_texto">
+        {% for k, n in proveedores_texto.items() %}<option value="{{ k }}" {{ 'selected' if valores.proveedor_texto == k }}>{{ n }}</option>{% endfor %}
+      </select>
+      <label>Modelo de Claude (Bedrock)</label>
+      <select name="modelo_bedrock">
+        {% for k, n in modelos_claude.items() %}<option value="{{ k }}" {{ 'selected' if valores.modelo_bedrock == k }}>{{ n }}</option>{% endfor %}
+        {% if valores.modelo_bedrock not in modelos_claude %}<option value="{{ valores.modelo_bedrock }}" selected>{{ valores.modelo_bedrock }}</option>{% endif %}
+      </select>
+      <label>Modelo de Gemini</label>
+      <input type="text" name="modelo_gemini" value="{{ valores.modelo_gemini }}">
+      <p class="meta">Las claves no se escriben aquí: van en el archivo .env o en "aws configure".</p>
+    </article>
+
+    <article class="tarjeta">
+      <h2>{{ icono('balanza') }} Parámetros</h2>
+      <p class="meta">Temperatura baja da respuestas estables; alta, más variadas.</p>
+      {% for clave, nombre in (('temp_chat','Chat creativo'), ('temp_corregir','Corregir'), ('temp_resumir','Resumir'), ('temp_expandir','Expandir'), ('temp_variaciones','Variaciones')) %}
+        <label>Temperatura · {{ nombre }}</label>
+        <input type="text" name="{{ clave }}" value="{{ valores[clave] }}" inputmode="decimal">
+      {% endfor %}
+      <label>Máximo de tokens por respuesta</label>
+      <input type="text" name="max_tokens" value="{{ valores.max_tokens }}" inputmode="numeric">
+    </article>
+  </div>
+
+  <div class="tarjeta" style="margin-top:18px">
+    <h2>{{ icono('lapiz') }} Prompts de sistema</h2>
+    <label>Asistente creativo (chat de imágenes)</label>
+    <textarea name="prompt_asistente" rows="5">{{ valores.prompt_asistente }}</textarea>
+    <p class="meta">La app agrega siempre al final: <code>{{ formato_fijo }}</code></p>
+    <label>Editor de textos</label>
+    <textarea name="prompt_editor" rows="4">{{ valores.prompt_editor }}</textarea>
+    <label>Moderador de contenido</label>
+    <textarea name="prompt_moderador" rows="4">{{ valores.prompt_moderador }}</textarea>
+    <p style="margin:18px 0 0"><button class="btn">{{ icono('guardar') }} Guardar cambios</button></p>
+  </div>
+</form>
+
+<div class="tarjeta" style="margin-top:18px">
+  <h2>{{ icono('escudo') }} Últimos bloqueos de moderación</h2>
+  {% for b in bloqueos %}
+    <p style="margin:6px 0"><b>{{ b['nombre'] }}</b> · {{ b['motivo'] }} <span class="meta">({{ b['origen'] }}, {{ b['fecha'] }})</span></p>
+  {% else %}
+    <p class="meta">No hay bloqueos registrados.</p>
+  {% endfor %}
+</div>
+{% endblock %}

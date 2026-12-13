@@ -1,0 +1,54 @@
+{% from "iconos.html" import icono, logo, avatar %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Estudio Creativo{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilos.css') }}">
+</head>
+<body>
+  {% if g.usuario %}
+  <aside class="lateral">
+    <div class="marca">
+      {{ logo() }}
+      <div><b>Estudio Creativo</b><small>Contenido con IA</small></div>
+    </div>
+    <nav>
+      {% if g.usuario['rol'] == 'disenador' %}
+      <a href="{{ url_for('crear.ver') }}" class="{{ 'activo' if request.endpoint == 'crear.ver' }}">{{ icono('chispa') }} Crear</a>
+      {% endif %}
+      <a href="{{ url_for('galeria') }}" class="{{ 'activo' if request.endpoint == 'galeria' }}">{{ icono('imagen') }} Imágenes</a>
+      <a href="{{ url_for('documentos') }}" class="{{ 'activo' if request.endpoint in ('documentos','documento') }}">{{ icono('texto') }} Textos</a>
+      <a href="{{ url_for('politica') }}" class="{{ 'activo' if request.endpoint == 'politica' }}">{{ icono('escudo') }} Uso ético</a>
+      {% if g.usuario['rol'] == 'desarrollador' %}
+      <a href="{{ url_for('configuracion.ver') }}" class="{{ 'activo' if request.endpoint == 'configuracion.ver' }}">{{ icono('candado') }} Configuración</a>
+      {% endif %}
+    </nav>
+    <div class="perfil">
+      {{ avatar(g.usuario['nombre'], g.usuario['rol']) }}
+      <div><b>{{ g.usuario['nombre'] }}</b><small>{{ nombres_rol[g.usuario['rol']] }}</small></div>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button title="Cerrar sesión" aria-label="Cerrar sesión">{{ icono('salir') }}</button>
+      </form>
+    </div>
+  </aside>
+  {% endif %}
+
+  <div class="avisos">
+    {% for tipo, texto in get_flashed_messages(with_categories=true) %}
+      <div class="toast {{ tipo }}">{{ icono('check' if tipo == 'ok' else 'x') }}<span>{{ texto }}</span></div>
+    {% endfor %}
+  </div>
+
+  <main class="principal">
+    <button class="btn claro chico boton-menu" data-menu>{{ icono('menu') }} Menú</button>
+    {% block contenido %}{% endblock %}
+  </main>
+
+  <div id="cargando">{{ logo() }}<p>Trabajando...</p></div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

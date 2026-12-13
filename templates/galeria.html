@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "iconos.html" import icono, avatar %}
+{% block titulo %}Imágenes · Estudio Creativo{% endblock %}
+{% block contenido %}
+<header class="portada">
+  <div>
+    <h1>Hola, {{ g.usuario['nombre'].split()[0] }}</h1>
+    <p>Estas son las imágenes del equipo y su estado de revisión.</p>
+  </div>
+  <div class="cifras">
+    <div class="cifra"><b>{{ totales.values()|sum }}</b><span>Imágenes</span></div>
+    <div class="cifra"><b>{{ totales.get('pendiente', 0) }}</b><span>Pendientes</span></div>
+    <div class="cifra"><b>{{ totales.get('aprobado', 0) }}</b><span>Aprobadas</span></div>
+  </div>
+</header>
+
+{% if g.usuario['rol'] == 'disenador' %}
+<a class="btn" href="{{ url_for('crear.ver') }}">{{ icono('chispa') }} Crear imagen</a>
+{% endif %}
+
+<div class="filtros">
+  <a href="{{ url_for('galeria') }}" class="{{ 'activo' if not filtro }}">Todas</a>
+  {% for e in ('pendiente','aprobado','rechazado') %}
+    <a href="{{ url_for('galeria', estado=e) }}" class="{{ 'activo' if filtro == e }}">{{ {'pendiente':'Pendientes','aprobado':'Aprobadas','rechazado':'Rechazadas'}[e] }}</a>
+  {% endfor %}
+</div>
+
+{% if not imagenes %}
+  <div class="tarjeta vacio">
+    <img src="{{ url_for('static', filename='ilustracion.svg') }}" alt="">
+    <p>Todavía no hay imágenes en esta vista.</p>
+  </div>
+{% endif %}
+
+<div class="rejilla">
+  {% for img in imagenes %}
+  <article class="tarjeta imagen-card">
+    <div class="lienzo">
+      <img src="{{ url_for('archivo_imagen', img_id=img['id']) }}" alt="{{ img['prompt'] }}" loading="lazy" data-ampliar>
+      <span class="etiqueta {{ img['estado'] }}">{{ img['estado'] }}</span>
+    </div>
+    <div class="cuerpo">
+      <p>{{ img['prompt'] }}</p>
+      <div class="autoria">
+        {{ avatar(img['autor'], 'disenador', 'chico') }}
+        <span class="meta">{{ img['autor'] }} · {{ estilos.get(img['estilo'], [img['estilo']])[0] }}<br>{{ img['creada'] }}{% if img['modelo'] %}<br>{{ img['modelo'] }}{% endif %}</span>
+      </div>
+      <div class="acciones">
+        <a class="btn claro chico" href="{{ url_for('archivo_imagen', img_id=img['id'], descargar=1) }}">{{ icono('descargar') }} Descargar</a>
+        {% if g.usuario['rol'] == 'aprobador' %}
+          {% for nuevo, texto, clase, ico in (('aprobado','Aprobar','verde','check'), ('rechazado','Rechazar','rojo','x')) %}
+          <form method="post" action="{{ url_for('cambiar_estado', tipo='imagen', item_id=img['id']) }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="estado" value="{{ nuevo }}">
+            <button class="btn chico {{ clase }}">{{ icono(ico) }} {{ texto }}</button>
+          </form>
+          {% endfor %}
+        {% endif %}
+      </div>
+      <details class="coment">
+        <summary>{{ icono('chat') }} Comentarios ({{ coments[img['id']]|length }})</summary>
+        {% for c in coments[img['id']] %}
+          <div class="uno">{{ avatar(c['nombre'], c['rol'], 'chico') }}<div class="globo"><b>{{ c['nombre'] }}</b><br>{{ c['texto'] }}</div></div>
+        {% endfor %}
+        <form method="post" action="{{ url_for('comentar', tipo='imagen', item_id=img['id']) }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="text" name="texto" maxlength="500" placeholder="Escribe una nota..." required>
+          <button class="btn chico">Enviar</button>
+        </form>
+      </details>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+
+<dialog id="visor"><img alt=""><p></p></dialog>
+{% endblock %}

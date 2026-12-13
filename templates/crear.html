@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% from "iconos.html" import icono, logo, avatar %}
+{% block titulo %}Crear · Estudio Creativo{% endblock %}
+{% block contenido %}
+<header class="portada">
+  <div>
+    <h1>Crea conversando</h1>
+    <p>Cuenta tu idea, ajústala con el asistente y genera cuando te guste.</p>
+  </div>
+  <form method="post" action="{{ url_for('crear.nueva') }}" style="position:relative;z-index:1">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="btn claro">{{ icono('chat') }} Nueva conversación</button>
+  </form>
+</header>
+
+<div class="motores">
+  <span class="motor {{ 'activo' if modelo_texto }}"><i></i>Asistente: <b>{{ modelo_texto or 'sin conectar (respuestas de ejemplo)' }}</b></span>
+  <span class="motor {{ 'activo' if motor_imagen }}"><i></i>Imágenes: <b>{{ motor_imagen or 'sin conectar (dibujos de ejemplo)' }}</b></span>
+</div>
+
+<div class="estudio">
+  <section class="tarjeta chat">
+    <div class="hilo" id="hilo">
+      {% if not mensajes %}
+      <div class="vacio">
+        <img src="{{ url_for('static', filename='ilustracion.svg') }}" alt="">
+        <p>¿Qué imagen necesitas? Prueba con una de estas ideas:</p>
+        <div class="ideas" style="justify-content:center">
+          <button type="button" class="idea" data-idea="Una cafetería acogedora al amanecer, con una taza de café humeante sobre una mesa de madera">Cafetería</button>
+          <button type="button" class="idea" data-idea="Zapatillas deportivas azules flotando sobre un fondo limpio, para una campaña publicitaria">Producto</button>
+          <button type="button" class="idea" data-idea="Una playa tranquila al atardecer con palmeras, para promocionar un viaje de verano">Verano</button>
+        </div>
+      </div>
+      {% endif %}
+
+      {% for m in mensajes %}
+      <div class="burbuja {{ m.rol }}">
+        {% if m.rol == 'user' %}{{ avatar(g.usuario['nombre'], g.usuario['rol'], 'chico') }}{% else %}{{ logo('mini') }}{% endif %}
+        <div class="globo">
+          <div class="contenido">{{ m.contenido }}</div>
+          {% if m.rol == 'user' %}
+            {% if m.estilo != 'ninguno' or m.formato != 'auto' %}
+            <span class="nota">{{ [estilos[m.estilo][0] if m.estilo != 'ninguno' else '', m.formato if m.formato != 'auto' else '']|select|join(' · ') }}</span>
+            {% endif %}
+          {% endif %}
+          {% if m.prompt %}
+            <details class="vista-prompt">
+              <summary>{{ icono('ojo') }} Ver lo que se envía al modelo de imagen</summary>
+              <code>{{ m.prompt_final }}</code>
+              <span class="meta">{{ "Formato " ~ m.formato ~ " (se envía como parámetro)" if m.formato != "auto" else "Sin formato definido" }}</span>
+            </details>
+            {% if m.imagen_id %}
+              <img class="mini-imagen" src="{{ url_for('archivo_imagen', img_id=m.imagen_id) }}" alt="{{ m.prompt }}" data-ampliar>
+            {% endif %}
+            <form method="post" action="{{ url_for('crear.generar', msg_id=m.id) }}" data-cargando="Creando tu imagen..." class="generar">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <select name="modelo" class="selector-modelo" aria-label="Modelo de imagen">
+                {% for clave, datos in modelos.items() %}
+                <option value="{{ clave }}" {{ 'selected' if clave == modelo_imagen }}>{{ datos[0] }} ({{ datos[1] }})</option>
+                {% endfor %}
+                {% if modelo_imagen not in modelos %}<option value="{{ modelo_imagen }}" selected>{{ modelo_imagen }}</option>{% endif %}
+              </select>
+              <button class="btn chico">{{ icono('chispa') }} {{ 'Generar otra vez' if m.imagen_id else 'Generar imagen' }}</button>
+              {% if imagenes %}
+              <label class="casilla"><input type="checkbox" name="usar_base" value="1"> Partir de la última imagen</label>
+              {% endif %}
+            </form>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <form class="redactar" method="post" action="{{ url_for('crear.enviar') }}" data-cargando="Pensando tu idea...">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <textarea id="prompt" name="texto" maxlength="800" minlength="3" required rows="2" aria-label="Mensaje"
+        placeholder="{{ 'Pide un cambio: más luz, otro fondo...' if mensajes else 'Describe lo que quieres ver...' }}"></textarea>
+      <div class="notas">
+        <span class="meta" id="rotulo-notas">Se agrega:</span>
+        <button type="button" class="chip" id="chip-estilo" data-quitar="estilo" data-vacio="ninguno" title="Quitar estilo"></button>
+        <button type="button" class="chip" id="chip-formato" data-quitar="formato" data-vacio="auto" title="Quitar formato"></button>
+        <button class="btn" style="margin-left:auto">Enviar</button>
+      </div>
+
+      <details class="ajustes-imagen" open>
+        <summary>Estilo y formato</summary>
+        <div class="opciones">
+          {% for clave, datos in estilos.items() %}
+          <label class="opcion">
+            <input type="radio" name="estilo" value="{{ clave }}" data-nombre="{{ datos[0] }}" {{ 'checked' if clave == estilo }}>
+            <span><i class="muestra {{ clave }}"></i>{{ datos[0] }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="opciones" style="margin-top:10px">
+          {% set anchos = {'auto':30, '1:1':30, '16:9':53, '9:16':18, '4:5':24} %}
+          {% for clave, nombre in formatos.items() %}
+          <label class="opcion">
+            <input type="radio" name="formato" value="{{ clave }}" data-nombre="{{ nombre }}{{ ' ' ~ clave if clave != 'auto' }}" {{ 'checked' if clave == formato }}>
+            <span><i class="marco {{ clave }}" style="width:{{ anchos[clave] }}px"></i>{{ nombre }} {{ clave if clave != 'auto' }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </details>
+    </form>
+  </section>
+
+  <aside class="tarjeta resultado">
+    <h2>{{ icono('imagen') }} Resultado</h2>
+    {% if imagenes %}
+      <img class="grande" src="{{ url_for('archivo_imagen', img_id=imagenes[-1]) }}" alt="Última imagen generada" data-ampliar>
+      {% if modelo_ultima %}<p class="meta">Creada con: <b>{{ modelo_ultima }}</b></p>{% endif %}
+      <p class="pie-campo">
+        <a class="btn claro chico" href="{{ url_for('archivo_imagen', img_id=imagenes[-1], descargar=1) }}">{{ icono('descargar') }} Descargar</a>
+        <a class="btn claro chico" href="{{ url_for('galeria') }}">Ver galería</a>
+      </p>
+      {% if imagenes|length > 1 %}
+      <div class="tira">
+        {% for i in imagenes|reverse %}<img src="{{ url_for('archivo_imagen', img_id=i) }}" alt="Imagen {{ i }}" data-ampliar>{% endfor %}
+      </div>
+      {% endif %}
+    {% else %}
+      <div class="hueco">{{ icono('imagen') }}<p>Aquí aparecerá tu imagen.</p></div>
+    {% endif %}
+    <p class="meta">Te quedan {{ [restantes, 0]|max }} imágenes hoy. Conversar no consume imágenes.</p>
+  </aside>
+</div>
+
+<dialog id="visor"><img alt=""><p></p></dialog>
+{% endblock %}
