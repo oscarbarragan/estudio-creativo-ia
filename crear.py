@@ -47,6 +47,7 @@ def ver():
         modelos=ia.modelos_de_imagen()[0], modelo_imagen=ia.modelos_de_imagen()[1],
         motor_imagen=MOTORES.get(ajustes.leer("proveedor_imagen")),
         modelo_texto=ia.modelo_texto_activo(), modelo_ultima=ultima,
+        permite_base=ajustes.leer("proveedor_imagen") == "bedrock",
         estilos=ia.ESTILOS, formatos=ia.FORMATOS,
         estilo=(ultimo and ultimo["estilo"]) or "realismo",
         formato=(ultimo and ultimo["formato"]) or "1:1",

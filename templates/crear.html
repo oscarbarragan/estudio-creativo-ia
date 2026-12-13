@@ -61,7 +61,7 @@
                 {% if modelo_imagen not in modelos %}<option value="{{ modelo_imagen }}" selected>{{ modelo_imagen }}</option>{% endif %}
               </select>
               <button class="btn chico">{{ icono('chispa') }} {{ 'Generar otra vez' if m.imagen_id else 'Generar imagen' }}</button>
-              {% if imagenes %}
+              {% if imagenes and permite_base %}
               <label class="casilla"><input type="checkbox" name="usar_base" value="1"> Partir de la última imagen</label>
               {% endif %}
             </form>

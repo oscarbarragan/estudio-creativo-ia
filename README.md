@@ -14,7 +14,7 @@ Esta aplicación pone una capa propia (*wrapper*) alrededor de los modelos: defi
 
 **Imágenes**
 - Se crean conversando: la persona describe la idea en español y Claude la convierte en una descripción detallada en inglés para Stable Diffusion.
-- Se puede pedir cambios sobre la misma conversación y, si se quiere, partir de la imagen anterior.
+- Se puede pedir cambios sobre la misma conversación y, si se quiere, partir de la imagen anterior (solo con Stable Diffusion 3.5 en Bedrock).
 - Seis estilos y cuatro formatos. La app muestra qué se va a enviar al modelo.
 - Galería con filtros, descarga, comentarios y estado de aprobación.
 

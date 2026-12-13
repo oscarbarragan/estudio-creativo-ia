@@ -3,6 +3,7 @@ import base64
 import hashlib
 import io
 import json
+import logging
 import re
 import urllib.error
 import urllib.request
@@ -51,7 +52,6 @@ MODELOS_IMAGEN = {
 # Cloudflare Workers AI tiene una cuota diaria gratuita, útil mientras no haya Bedrock
 MODELOS_CLOUDFLARE = {
     "@cf/black-forest-labs/flux-1-schnell": ("FLUX.1 schnell", "cuota gratuita"),
-    "@cf/bytedance/stable-diffusion-xl-lightning": ("Stable Diffusion XL Lightning", "cuota gratuita · beta"),
 }
 MODELOS_CLAUDE = {
     "us.anthropic.claude-haiku-4-5-20251001-v1:0": "Claude Haiku 4.5",
@@ -183,8 +183,9 @@ def clasificar(texto: str) -> tuple[bool, str]:
     try:
         r = completar(ajustes.leer("prompt_moderador"),
                       [{"rol": "user", "texto": f"<texto>\n{texto}\n</texto>"}], 0.0)
-    except Exception:
+    except Exception as err:
         # Si falla la moderación se bloquea por precaución
+        logging.getLogger(__name__).warning("Falló la moderación: %s", err)
         return False, "No se pudo verificar el contenido; revisa la conexión del modelo de texto."
     if r.upper().startswith("BLOQUEAR"):
         return False, r.partition(" ")[2] or "Contenido no permitido."
